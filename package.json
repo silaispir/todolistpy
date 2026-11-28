@@ -1,0 +1,19 @@
+{
+  "name": "pixel-pink",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server/dev.js",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "5.3.0",
+    "@fontsource/press-start-2p": "5.3.0",
+    "@libsql/client": "0.18.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

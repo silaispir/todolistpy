@@ -1,57 +1,108 @@
+from pathlib import Path
+
+
 def get_style_sheet():
+    icons = (Path(__file__).parent / "public" / "icons").as_posix()
     return """
         QWidget {
-            background-color: #2c2a4a; /* Koyu mor arkaplan */
-            color: #f8f8f2; /* Açık renk metin */
-            font-family: 'Lucida Console', Courier, monospace;
-            font-size: 16px;
+            color: #352037;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 14px;
         }
-        QLineEdit {
-            background-color: #4a4676;
-            border: 2px solid #bd93f9; /* Parlak mor kenarlık */
-            border-radius: 10px;
-            padding: 10px;
-            color: #f8f8f2;
-        }
-        QPushButton {
-            background-color: #ff79c6; /* Canlı pembe */
-            color: #2c2a4a;
-            border: none;
-            border-radius: 10px;
-            padding: 10px 20px;
+        #board, QDialog { background: #fff4f8; }
+        #hero { background: #ffd9eb; border: 2px solid #352037; }
+        #heroTitle {
+            color: #9a2a61;
+            font-family: 'Lucida Console', monospace;
+            font-size: 31px;
             font-weight: bold;
         }
-        QPushButton:hover {
-            background-color: #ff92d0;
+        #card { border: 2px solid #352037; background: #fffbfd; }
+        #eyebrow { color: #83395f; font-family: 'Lucida Console', monospace; font-weight: bold; }
+        #panelTitle { font-size: 21px; font-weight: bold; }
+        #summary, #notice { color: #74516c; }
+        #clockDisplay {
+            font-family: 'Lucida Console', monospace;
+            font-size: 21px;
+            font-weight: bold;
+            color: #8a3265;
+            padding: 4px 0;
         }
-        QPushButton#deleteButton {
-            background-color: #ff5555; /* Kırmızı */
-            font-size: 14px;
-            padding: 5px;
+        QLineEdit, QComboBox, QDateEdit {
+            min-height: 24px;
+            padding: 5px 8px;
+            color: #352037;
+            border: 1px solid #c493b4;
+            background: #fffafd;
+            selection-background-color: #fad3e9;
+            selection-color: #352037;
         }
-        QPushButton#deleteButton:hover {
-            background-color: #ff6e6e;
+        QLineEdit:focus, QComboBox:focus, QDateEdit:focus, QPushButton:focus {
+            border: 2px solid #a33471;
         }
-        QListWidget {
-            background-color: #4a4676;
-            border: 2px solid #bd93f9;
-            border-radius: 10px;
+        QComboBox::drop-down, QDateEdit::drop-down {
+            width: 24px;
+            border-left: 1px solid #e2b8d0;
+            background: #fff0f7;
         }
-        QListWidget::item {
-            padding: 15px;
-            border: none;
+        QComboBox::down-arrow, QDateEdit::down-arrow {
+            image: url("$ICONS/desktop-chevron.png");
+            width: 11px;
+            height: 8px;
         }
-        QListWidget::item:hover {
-            background-color: #625d9d;
+        QCheckBox::indicator, QTableView::indicator {
+            width: 15px;
+            height: 15px;
+            border: 1px solid #b07a9c;
+            background: #fff5fb;
         }
-        /* Tamamlanmamış görevler için özel stil */
-        QLabel[completed="false"] {
-            color: #ff5555; /* Kırmızı */
-            text-decoration: none;
+        QCheckBox::indicator:checked, QTableView::indicator:checked {
+            image: url("$ICONS/check.png");
+            background: #a44779;
+            border-color: #8b3768;
         }
-        /* Tamamlanmış görevler için özel stil */
-        QLabel[completed="true"] {
-            color: #50fa7b; /* Yeşil */
-            text-decoration: line-through;
+        QComboBox QAbstractItemView { background: #fff7fc; selection-background-color: #f2bfdc; }
+        QLineEdit:disabled, QDateEdit:disabled { color: #8e7488; background: #f4eaf0; }
+        QPushButton {
+            min-height: 24px;
+            padding: 5px 10px;
+            color: #352037;
+            background: #f9aad0;
+            border: 2px solid #52304b;
+            font-weight: bold;
         }
-    """ 
+        QPushButton:hover { background: #ffc4df; }
+        QPushButton:pressed { background: #ec8fbd; }
+        QPushButton:disabled { color: #967b91; border-color: #e8d3e0; background: #faeff6; }
+        #heroAction { color: #fff0f8; background: #502444; }
+        #heroAction:hover { background: #72375f; }
+        #quiet:enabled { background: #fff0f8; border-color: #c58ab2; }
+        #quiet:hover, #danger:hover { background: #f9d9eb; }
+        #danger:enabled { color: #872b54; background: #ffe7ed; border-color: #c88da8; }
+        QTableWidget {
+            background: #fffbfd;
+            border: 1px solid #ebc8de;
+            gridline-color: #efd8e7;
+            alternate-background-color: #fff1f8;
+            selection-background-color: #f8cfe6;
+            selection-color: #352037;
+        }
+        QTableWidget::item { padding: 4px; }
+        QHeaderView::section {
+            color: #683552;
+            background: #fae2f0;
+            padding: 7px 4px;
+            border: 0;
+            border-bottom: 1px solid #ebc8de;
+            font-weight: bold;
+        }
+        QProgressBar {
+            color: #46213d;
+            background: #fbe3f0;
+            border: 1px solid #dba4c4;
+            text-align: center;
+            min-height: 18px;
+            font-weight: bold;
+        }
+        QProgressBar::chunk { background: #ed88bb; }
+    """.replace("$ICONS", icons)

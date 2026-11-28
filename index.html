@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff2f7">
+    <meta name="description" content="Pixel Pink ile görevlerini önceliklendir, son tarihlerini takip et ve odaklan.">
+    <link rel="icon" href="/heart.png" type="image/png">
+    <title>Pixel Pink | Görev panosu</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="Pixel Pink ana sayfa">
+          <span class="brand-icon"><span class="icon i-heart" aria-hidden="true"></span></span>
+          <span>PIXEL<span class="brand-accent">PINK</span></span>
+        </a>
+        <div class="topbar-tools">
+          <div class="date-chip"><span class="icon i-calendar" aria-hidden="true"></span><time id="today"></time></div>
+          <button id="motion-toggle" class="icon-button motion-toggle" type="button" aria-label="Animasyonları durdur" title="Animasyonları durdur" aria-pressed="false" disabled>
+            <span class="icon i-pause" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="hero-label"><span class="icon i-sparkle" aria-hidden="true"></span> KİŞİSEL PLANLAYICI</p>
+          <h1 id="title">Görev <span>panosu</span></h1>
+          <p class="hero-description">Aklındakileri yaz, birer birer tamamla.</p>
+          <button id="jump-to-add" class="primary hero-action" type="button" disabled><span class="icon i-plus" aria-hidden="true"></span> Yeni görev</button>
+        </div>
+        <div class="hero-scene" aria-hidden="true">
+          <div class="scene-grid"></div>
+          <div class="scene-orbit orbit-back"></div>
+          <div class="scene-orbit orbit-front"></div>
+          <span class="icon i-sparkle scene-star star-one"></span>
+          <span class="icon i-sparkle scene-star star-two"></span>
+          <span class="icon i-sparkle scene-star star-three"></span>
+          <span class="icon i-sparkle scene-star star-four"></span>
+          <span class="icon i-sparkle scene-star star-five"></span>
+          <div class="scene-shadow"></div>
+          <div class="mascot" id="mascot"><div class="mascot-sprite"></div></div>
+          <div class="scene-confetti" id="scene-confetti"></div>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <aside class="sidebar" aria-label="Pano özeti ve kategoriler">
+          <section class="card progress-card" aria-labelledby="progress-title">
+            <h2 id="progress-title"><span class="icon i-chart" aria-hidden="true"></span> İLERLEME</h2>
+            <div class="progress-overview"><strong id="progress-percent">—</strong><span id="progress-summary">Görevler yükleniyor</span></div>
+            <div class="meter" id="progress-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="progress-title">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <dl class="progress-stats">
+              <div><dt>Açık</dt><dd id="open-count">—</dd></div>
+              <div><dt>Tamamlanan</dt><dd id="done-count">—</dd></div>
+            </dl>
+          </section>
+          <nav class="card categories" aria-labelledby="categories-title">
+            <h2 id="categories-title">KATEGORİLER</h2>
+            <div id="category-list"></div>
+          </nav>
+        </aside>
+
+        <section class="card task-panel" aria-labelledby="tasks-title" aria-busy="true">
+          <header class="task-heading">
+            <div class="heading-icon"><span class="icon i-list" aria-hidden="true"></span></div>
+            <h2 id="tasks-title">Görevler</h2>
+            <span id="total-label" class="total-label" hidden></span>
+          </header>
+          <form id="add-form" class="composer">
+            <label class="sr-only" for="new-title">Yeni görev</label>
+            <input id="new-title" name="title" placeholder="Yeni bir görev yaz…" maxlength="120" autocomplete="off" required disabled>
+            <label class="sr-only" for="new-category">Görev kategorisi</label>
+            <select id="new-category" name="category" disabled></select>
+            <button type="submit" class="primary add-button" disabled><span class="icon i-plus" aria-hidden="true"></span> Ekle</button>
+            <details class="composer-details" id="composer-details">
+              <summary><span class="icon i-calendar" aria-hidden="true"></span> Son tarih ve öncelik</summary>
+              <div class="task-fields">
+                <label for="new-due">Son tarih<input id="new-due" name="dueDate" type="date" max="9999-12-31" disabled></label>
+                <label for="new-priority">Öncelik<select id="new-priority" name="priority" disabled></select></label>
+              </div>
+            </details>
+          </form>
+
+          <div id="error" class="error" role="alert" hidden>
+            <span id="error-text"></span>
+            <button id="retry" type="button" hidden>Tekrar dene</button>
+          </div>
+          <div class="task-tools">
+            <div id="filters" class="filters" role="group" aria-label="Görev filtresi">
+              <button type="button" data-status="all" aria-pressed="true">Tümü</button>
+              <button type="button" data-status="active" aria-pressed="false">Açık</button>
+              <button type="button" data-status="today" aria-pressed="false">Bugün</button>
+              <button type="button" data-status="overdue" aria-pressed="false">Gecikenler</button>
+              <button type="button" data-status="completed" aria-pressed="false">Tamamlananlar</button>
+            </div>
+            <div class="task-tools-controls">
+              <label class="search-control" for="task-search">
+                <span class="icon i-search" aria-hidden="true"></span>
+                <span class="sr-only">Görev ara</span>
+                <input type="search" id="task-search" placeholder="Görev ara…" autocomplete="off">
+              </label>
+              <label class="sr-only" for="task-sort">Görev sıralaması</label>
+              <select id="task-sort">
+                <option value="recent">En yeni</option>
+                <option value="due">Son tarihe göre</option>
+                <option value="priority">Önceliğe göre</option>
+              </select>
+            </div>
+          </div>
+          <div id="tasks" class="task-body">
+            <p class="empty">Görevler yükleniyor…</p>
+          </div>
+          <footer id="panel-footer" class="panel-footer" hidden>
+            <span class="save-state" id="save-state"><span class="icon i-check" aria-hidden="true"></span> SQLite’a kaydedildi</span>
+            <button id="clear-examples" type="button" class="quiet" hidden>Örnekleri temizle</button>
+          </footer>
+        </section>
+        <section class="card focus-card" aria-labelledby="focus-title">
+          <h2 id="focus-title"><span class="icon i-clock" aria-hidden="true"></span> ODAK SAYACI</h2>
+          <div id="focus-time" class="focus-time" role="timer" aria-label="Kalan odak süresi">25:00</div>
+          <p id="focus-status" class="focus-status" role="status"></p>
+          <div class="focus-actions">
+            <button type="button" id="focus-toggle" class="primary"><span class="icon i-play" aria-hidden="true"></span><span>Başlat</span></button>
+            <button type="button" id="focus-reset" class="icon-button" aria-label="Sayacı sıfırla" title="Sayacı sıfırla"><span class="icon i-reset" aria-hidden="true"></span></button>
+          </div>
+        </section>
+      </div>
+      <footer class="site-footer">
+        <span><span class="icon i-lock" aria-hidden="true"></span> Bu pano bu tarayıcıya bağlıdır.</span>
+        <a href="https://github.com/silaispir/todolistpy">GitHub</a>
+      </footer>
+    </main>
+
+    <dialog id="task-dialog" aria-labelledby="dialog-title">
+      <form id="dialog-form">
+        <div class="dialog-heading">
+          <h2 id="dialog-title"></h2>
+          <button type="button" id="dialog-close" class="icon-button" aria-label="Kapat"><span class="icon i-close" aria-hidden="true"></span></button>
+        </div>
+        <div id="edit-fields">
+          <label for="edit-title">Görev adı</label>
+          <input id="edit-title" maxlength="120" required>
+          <label for="edit-category">Kategori</label>
+          <select id="edit-category"></select>
+          <div class="task-fields">
+            <label for="edit-due">Son tarih<input id="edit-due" type="date" max="9999-12-31"></label>
+            <label for="edit-priority">Öncelik<select id="edit-priority"></select></label>
+          </div>
+        </div>
+        <p id="dialog-description" hidden></p>
+        <p id="dialog-error" class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary" id="dialog-cancel">Vazgeç</button>
+          <button type="submit" class="primary" id="dialog-confirm"></button>
+        </div>
+      </form>
+    </dialog>
+    <p id="completion-toast" class="completion-toast" hidden><span class="icon i-check" aria-hidden="true"></span> Görev tamamlandı!</p>
+    <p id="announcement" class="sr-only" role="status"></p>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
