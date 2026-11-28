@@ -6,6 +6,18 @@ Türkçe, pixel art tasarımlı bir görev panosu. Görevleri kategorilere ayır
 
 ## Python masaüstü uygulaması
 
+### Windows’a kur
+
+Python 3.10 veya üzeriyle proje dizininden PowerShell’de çalıştır.
+
+~~~powershell
+.\scripts\install-windows.ps1
+~~~
+
+Betik `Pixel Pink.exe` dosyasını paketler, geçerli Windows kullanıcısı için kurar ve masaüstüne **Pixel Pink** kısayolunu ekler. Hazır bir `Pixel Pink.exe` dosyan varsa `-ExecutablePath` ile kurabilirsin. Yalnızca paketi üretmek için `-BuildOnly` kullan. Oluşan dosya `.desktop-build/dist` dizinindedir.
+
+### Kaynak koddan çalıştır
+
 Python 3.10 veya üzeriyle proje dizininde çalıştır.
 
 ~~~sh
