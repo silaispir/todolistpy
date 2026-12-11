@@ -2,17 +2,18 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from PyQt5.QtCore import QDate, QSettings, QSignalBlocker, QStandardPaths, Qt
-from PyQt5.QtGui import QBrush, QColor
+from PyQt5.QtCore import QDate, QSettings, QStandardPaths, Qt
+from PyQt5.QtGui import QPainter
 from PyQt5.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QDialog,
-    QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
-    QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QFormLayout,
+    QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit,
+    QMessageBox, QPushButton, QVBoxLayout, QWidget,
 )
 
-from pixel_widgets import FocusClock, PixelHeart
+from motion import MOTION, Tweener
+from pixel_widgets import Backdrop, FocusClock, HeartProgress, PixelHeart, WavyTitle
 from styles import get_style_sheet
+from task_cards import TaskBoard
 from task_store import CATEGORIES, PRIORITIES, PRIORITY_RANK, TaskStore
 
 
@@ -100,6 +101,9 @@ class TodoApp(QWidget):
         self.store = store if store is not None else TaskStore(data_dir / "pixel-pink.sqlite")
         self.settings = settings if settings is not None else QSettings()
         self.tasks = {}
+        self.tweens = Tweener(self)
+        MOTION.set_enabled(self.settings.value("animateMascot", True, type=bool))
+        self.backdrop = Backdrop(self)
         self.setStyleSheet(get_style_sheet())
 
         layout = QVBoxLayout(self)
@@ -118,15 +122,18 @@ class TodoApp(QWidget):
         hero.setObjectName("hero")
         intro = QVBoxLayout()
         intro.setSpacing(7)
-        intro.addWidget(heading("PIXEL PINK"))
-        intro.addWidget(heading("Görev panosu", "heroTitle"))
-        intro.addWidget(QLabel("Aklındakileri yaz, birer birer tamamla."))
+        intro.addWidget(heading("✦ PIXEL PINK ✦"))
+        intro.addWidget(WavyTitle("Görev panosu"))
+        tagline = QLabel("Aklındakileri yaz, birer birer tamamla ♡")
+        tagline.setObjectName("tagline")
+        intro.addWidget(tagline)
         actions = QHBoxLayout()
         add = QPushButton("＋ Yeni görev")
         add.setObjectName("heroAction")
+        add.setCursor(Qt.PointingHandCursor)
         add.clicked.connect(lambda: self.edit_task())
         self.motion = QCheckBox("Animasyon")
-        self.motion.setChecked(self.settings.value("animateMascot", True, type=bool))
+        self.motion.setChecked(MOTION.enabled)
         self.motion.toggled.connect(self.set_motion)
         actions.addWidget(add)
         actions.addWidget(self.motion)
@@ -134,7 +141,6 @@ class TodoApp(QWidget):
         intro.addSpacing(4)
         intro.addLayout(actions)
         self.mascot = PixelHeart()
-        self.mascot.set_motion(self.motion.isChecked())
         layout = QHBoxLayout(hero)
         layout.setContentsMargins(18, 10, 10, 10)
         layout.setSpacing(20)
@@ -144,7 +150,7 @@ class TodoApp(QWidget):
 
     def make_sidebar(self):
         wrapper = QWidget()
-        wrapper.setFixedWidth(208)
+        wrapper.setFixedWidth(224)
         sidebar = QVBoxLayout(wrapper)
         sidebar.setContentsMargins(0, 0, 0, 0)
         sidebar.setSpacing(12)
@@ -153,8 +159,7 @@ class TodoApp(QWidget):
         self.summary = QLabel()
         self.summary.setObjectName("summary")
         layout.addWidget(self.summary)
-        self.progress = QProgressBar()
-        self.progress.setAccessibleName("Tamamlanma yüzdesi")
+        self.progress = HeartProgress()
         layout.addWidget(self.progress)
         sidebar.addWidget(progress)
 
@@ -171,7 +176,9 @@ class TodoApp(QWidget):
         layout.addWidget(self.category_filter)
         layout.addWidget(self.status_filter)
         sidebar.addWidget(filters)
-        sidebar.addWidget(FocusClock(self.settings))
+        self.focus_clock = FocusClock(self.settings)
+        self.focus_clock.finished.connect(lambda: self.mascot.celebrate("Mola zamanı! ♡"))
+        sidebar.addWidget(self.focus_clock)
         sidebar.addStretch()
         return wrapper
 
@@ -184,7 +191,8 @@ class TodoApp(QWidget):
         self.task_input.setPlaceholderText("Yeni bir görev yaz…")
         self.task_input.setAccessibleName("Yeni görev")
         self.task_input.returnPressed.connect(self.add_task)
-        add = QPushButton("Ekle")
+        add = QPushButton("Ekle ♡")
+        add.setCursor(Qt.PointingHandCursor)
         add.clicked.connect(self.add_task)
         composer.addWidget(self.task_input, 1)
         composer.addWidget(add)
@@ -204,31 +212,26 @@ class TodoApp(QWidget):
         toolbar.addWidget(self.sort)
         layout.addLayout(toolbar)
 
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(("Görev", "Kategori", "Öncelik", "Son tarih"))
-        self.table.setAccessibleName("Görev listesi")
-        self.table.verticalHeader().hide()
-        self.table.verticalHeader().setDefaultSectionSize(37)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
-        self.table.itemChanged.connect(self.toggle_task_status)
-        self.table.itemSelectionChanged.connect(self.update_actions)
-        self.table.cellDoubleClicked.connect(lambda _row, _column: self.edit_selected())
-        layout.addWidget(self.table, 1)
+        self.board = TaskBoard()
+        self.board.selection_changed.connect(self.update_actions)
+        self.board.toggle_requested.connect(self.set_task_completed)
+        self.board.edit_requested.connect(lambda task_id: self.edit_task(self.tasks.get(task_id)))
+        self.board.delete_requested.connect(lambda _task_id: self.delete_selected())
+        layout.addWidget(self.board, 1)
 
         footer = QHBoxLayout()
         self.notice = QLabel()
         self.notice.setObjectName("notice")
         self.notice.setWordWrap(True)
+        self.notice_fade = QGraphicsOpacityEffect(self.notice)
+        self.notice.setGraphicsEffect(self.notice_fade)
         self.edit_button = QPushButton("Düzenle")
         self.edit_button.setObjectName("quiet")
+        self.edit_button.setCursor(Qt.PointingHandCursor)
         self.edit_button.clicked.connect(self.edit_selected)
         self.delete_button = QPushButton("Sil")
         self.delete_button.setObjectName("danger")
+        self.delete_button.setCursor(Qt.PointingHandCursor)
         self.delete_button.clicked.connect(self.delete_selected)
         footer.addWidget(self.notice, 1)
         footer.addWidget(self.edit_button)
@@ -239,6 +242,17 @@ class TodoApp(QWidget):
     def set_motion(self, enabled):
         self.settings.setValue("animateMascot", enabled)
         self.mascot.set_motion(enabled)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setClipRegion(event.region())
+        self.backdrop.paint(painter)
+
+    def show_notice(self, text):
+        if text == self.notice.text():
+            return
+        self.notice.setText(text)
+        self.tweens.run("notice", 0, 1, 380, self.notice_fade.setOpacity)
 
     def visible_tasks(self, tasks):
         category = self.category_filter.currentText()
@@ -262,46 +276,20 @@ class TodoApp(QWidget):
         return tasks
 
     def render_board(self, *_args):
-        selected = self.selected_task()
         tasks = self.store.list_tasks()
         self.tasks = {task.id: task for task in tasks}
         done = sum(task.completed for task in tasks)
         self.summary.setText(f"{done} / {len(tasks)} görev tamamlandı")
         self.progress.setValue(round(100 * done / len(tasks)) if tasks else 0)
+        self.mascot.set_progress(done / len(tasks) if tasks else 0)
         current_rows = self.visible_tasks(tasks)
-        blocker = QSignalBlocker(self.table)
-        self.table.setRowCount(len(current_rows))
-        self.table.clearSelection()
-        for row, task in enumerate(current_rows):
-            title = QTableWidgetItem(task.title)
-            title.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsUserCheckable)
-            title.setData(Qt.UserRole, task.id)
-            title.setCheckState(Qt.Checked if task.completed else Qt.Unchecked)
-            font = title.font()
-            font.setStrikeOut(task.completed)
-            title.setFont(font)
-            self.table.setItem(row, 0, title)
-            for column, value in enumerate((
-                task.category, PRIORITIES[task.priority],
-                task.due_date.strftime("%d.%m.%Y") if task.due_date else "—",
-            ), start=1):
-                cell = QTableWidgetItem(value)
-                cell.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-                if (column == 2 and task.priority == "high") or (
-                    column == 3 and not task.completed and task.due_date and task.due_date < date.today()
-                ):
-                    cell.setForeground(QBrush(QColor("#a32358")))
-                self.table.setItem(row, column, cell)
-            if selected and selected.id == task.id:
-                self.table.selectRow(row)
-        del blocker
-        self.notice.setText(f"{len(current_rows)} görev gösteriliyor" if tasks else "İlk görevini ekle.")
+        empty = "Burada görev yok, filtreyi değiştir ♡" if tasks else "İlk görevini ekle ♡"
+        self.board.set_tasks(current_rows, set(self.tasks), empty)
+        self.show_notice(f"{len(current_rows)} görev gösteriliyor" if tasks else "İlk görevini ekle.")
         self.update_actions()
 
     def selected_task(self):
-        rows = self.table.selectedItems()
-        title = self.table.item(rows[0].row(), 0) if rows else None
-        return self.tasks.get(title.data(Qt.UserRole)) if title else None
+        return self.tasks.get(self.board.selected_id)
 
     def update_actions(self):
         selected = self.selected_task() is not None
@@ -315,7 +303,7 @@ class TodoApp(QWidget):
         except (sqlite3.Error, ValueError) as error:
             QMessageBox.warning(self, "Görev kaydedilemedi", str(error))
             return False
-        self.notice.setText(message)
+        self.show_notice(message)
         return True
 
     def default_category(self):
@@ -339,15 +327,15 @@ class TodoApp(QWidget):
         if task:
             self.edit_task(task)
 
-    def toggle_task_status(self, item):
-        task = self.tasks.get(item.data(Qt.UserRole))
+    def set_task_completed(self, task_id, completed):
+        task = self.tasks.get(task_id)
         if task is None:
             return
-        completed = item.checkState() == Qt.Checked
         if self.write_task(self.store.set_completed, task.id, completed,
                            message="Görev tamamlandı!" if completed else "Görev yeniden açıldı."):
             if completed:
-                self.mascot.celebrate()
+                all_done = all(other.completed for other in self.tasks.values())
+                self.mascot.celebrate("Hepsi bitti! ♡♡" if all_done else None)
 
     def delete_selected(self):
         task = self.selected_task()

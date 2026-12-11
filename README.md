@@ -25,7 +25,9 @@ python -m pip install -r requirements.txt
 python main.py
 ~~~
 
-Görevler işletim sisteminin Pixel Pink uygulama verileri dizinindeki SQLite dosyasında saklanır. Animasyonu pencerenin üstündeki **Animasyon** seçeneğiyle durdurabilirsin.
+Görevler işletim sisteminin Pixel Pink uygulama verileri dizinindeki SQLite dosyasında saklanır.
+
+Görevler kalp kutucuklu kartlarda listelenir: kalbe tıklayınca dolar, kıvılcım saçar ve görevin üstü çizilir. Kalp maskotuna tıklarsan seninle konuşur, görev tamamlayınca zıplayıp kutlar. Klavyede ↑/↓ ile görev seç, Boşluk ile tamamla, Enter ile düzenle, Delete ile sil. Tüm animasyonları pencerenin üstündeki **Animasyon** seçeneğiyle durdurabilirsin.
 
 ## Web uygulaması
 
